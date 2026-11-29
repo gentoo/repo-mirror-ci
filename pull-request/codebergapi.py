@@ -47,8 +47,11 @@ class CodebergAPI:
     def teams_baseurl(self) -> str:
         return "https://codeberg.org/api/v1/teams"
 
-    def _get_paginated(self, url, timeout=None) -> Generator[None, dict, None]:
-        r = self.session.get(url, params={"limit": 100}, timeout=timeout)
+    def _get_paginated(self, url, params=None, timeout=None) -> Generator[None, dict, None]:
+        params = params or {}
+        # The limit appears to be hard-capped at 50 on Codeberg
+        params["limit"] = 50
+        r = self.session.get(url, params=params, timeout=timeout)
         yield from r.json()
         if "next" not in r.links:
             return
@@ -60,11 +63,19 @@ class CodebergAPI:
                 break
             next_url = r.links["next"]["url"]
 
-    def pulls(self, state="open") -> Generator[None, dict, None]:
+    def pulls(self, state="open", sort=None, page=1) -> Generator[None, dict, None]:
         """
         state must be one of: open, closed, all
+        page: Page number of results to return (1-based)
+        sort: one of oldest, recentupdate, recentclose, leastupdate, mostcomment, leastcomment, priority
         """
-        return self._get_paginated(f"{self.repos_baseurl}/pulls?state={state}", timeout=61)
+        params = {
+            "state": state,
+            "page": page
+        }
+        if sort is not None:
+            params["sort"] = sort
+        return self._get_paginated(f"{self.repos_baseurl}/pulls", params=params, timeout=61)
 
     def set_pr_title(self, pr_id: int, title: str) -> None:
         self.session.patch(f"{self.repos_baseurl}/pulls/{pr_id}", json={"title": title})
