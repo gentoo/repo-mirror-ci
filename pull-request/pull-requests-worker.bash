@@ -352,6 +352,7 @@ ref=refs/pull/${pr}
 
 cd
 rm -rf -- tmp gentoo-ci
+rm -f -- "${WORKER_DIR}"/{pmaint-commit,pmaint.log}
 
 git clone -s --no-checkout "${mirror}" tmp
 cd -- tmp
@@ -369,7 +370,6 @@ git merge --quiet -m "Merge PR ${pr}" "${ref}"
 # update cache
 CONFIG_DIR=${pull}/etc/portage
 
-git -C "${pull}"/tmp rev-parse HEAD > "${WORKER_DIR}"/pmaint-commit
 # Don't ignore errors here as we'd rather fail-early if an ebuild does something
 # suspicious or really broken, pmaint regen runs with fewer permissions than
 # pkgcheck does.
@@ -378,6 +378,8 @@ time timeout -k 30s "${PMAINT_TIMEOUT}" "${WORKER_DIR}"/pmaint-wrapper \
 	pmaint --config "${CONFIG_DIR}" regen --debug --sandbox=y --use-local-desc --pkg-desc-index -t "$(nproc)" gentoo || {
 	ret=$?
 	cat "${pull}"/pmaint.log
+	# report against the PR head, since local merge commit is unknown to the forge
+	git rev-parse "${ref}" > "${WORKER_DIR}"/pmaint-commit
 	echo ETOOMANY > .pre-merge.borked
 	exit ${ret}
 }
