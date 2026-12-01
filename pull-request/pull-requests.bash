@@ -65,7 +65,11 @@ if [[ -n ${pr} ]]; then
 		codeberg) remote="codeberg";;
 		*) echo "unknown forge ${forge}"; exit 1;;
 	esac
-	git fetch -f "${remote}" "refs/pull/${prid}/head:${ref}"
+	attempt=1
+	until git fetch -f "${remote}" "refs/pull/${prid}/head:${ref}"; do
+		(( attempt++ < 5 )) || exit 1
+		sleep 30
+	done
 	hash=$(git rev-parse "${ref}")
 
 	# the worker branches off this checkout, so start from the latest scan
