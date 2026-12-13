@@ -1,7 +1,8 @@
 import requests
+from typing import Generator
+
 from urllib3.util import Retry
 from requests.adapters import HTTPAdapter
-from typing import Generator
 
 
 class TimeoutHTTPAdapter(HTTPAdapter):
